@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Taste Street Café
 
-## Getting Started
+Production-ready сайт кафе с админ-панелью на Next.js, TypeScript, Tailwind CSS и Supabase.
 
-First, run the development server:
+## Быстрый старт
 
 ```bash
+npm install
+cp .env.example .env.local
+# Заполните переменные в .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Переменные окружения
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Переменная | Описание |
+|------------|----------|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL проекта Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Публичный anon key (не service_role!) |
+| `NEXT_PUBLIC_SITE_URL` | URL сайта (для SEO и OG) |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp номер (только цифры) |
 
-## Learn More
+## Supabase
 
-To learn more about Next.js, take a look at the following resources:
+1. Создайте проект на [supabase.com](https://supabase.com).
+2. В **SQL Editor** выполните `supabase/schema.sql` (таблицы, RLS, bucket и политики storage).
+3. В **Authentication → Users** создайте пользователя (email + пароль).
+4. В **SQL Editor** добавьте email каждого администратора в таблицу `admin_users` (можно несколько строк):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sql
+insert into admin_users (email) values ('ваш-email@example.com')
+on conflict (email) do nothing;
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+insert into admin_users (email) values ('email-клиента@example.com')
+on conflict (email) do nothing;
+```
 
-## Deploy on Vercel
+Только email из `admin_users` сможет создавать, редактировать и удалять блюда (и загружать фото). Пользователь в Authentication без строки в `admin_users` после входа увидит «доступ запрещён» и будет разлогинен.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Storage:** bucket `product-images` создаётся скриптом из `schema.sql` (public). Публичное чтение — для меню на сайте; загрузка/удаление — только для `admin_users`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Маршруты
+
+| Путь | Описание |
+|------|----------|
+| `/` | Главная |
+| `/menu` | Полное меню |
+| `/contact` | Контакты |
+| `/admin/login` | Вход |
+| `/admin/dashboard` | Дашборд |
+| `/admin/products` | Список блюд |
+
+## Деплой на Vercel
+
+1. Подключите репозиторий к Vercel.
+2. Добавьте все переменные из `.env.example`.
+3. `NEXT_PUBLIC_SITE_URL` — ваш production URL.
+4. Deploy.
+
+## Скрипты
+
+- `npm run dev` — разработка
+- `npm run build` — production-сборка
+- `npm run start` — запуск production
+- `npm run lint` — ESLint
